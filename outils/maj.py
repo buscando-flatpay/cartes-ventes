@@ -26,8 +26,8 @@ def fmt(a):
     street=a[:m.start()].strip(); ville=re.sub(r'\s+(\d+\s*(EME|E ARRONDISSEMENT|ER)?|1)$','',m.group(2)).strip()
     return f"{tc(street)}, {m.group(1)} {tc(ville)}", m.group(1)
 
-REN={'HOCHET Kelly':'Kelly Hochet','Bel MOUYENI':'Bel Mouyeni','Raphael Bouteille':'Raphaël Bouteille','Roméo Michel Paul Rulleau':'Roméo Rulleau'}
-EQUIPE={'Var - Marseille':'Quentin','Bouches du Rhône - Marseille':'Jean Barbier','Vaucluse - Marseille':'Roméo','La Rochelle':'Benjamin','Bordeaux':'Milan'}
+REN={'HOCHET Kelly':'Kelly Hochet','Bel MOUYENI':'Bel Mouyeni','Raphael Bouteille':'Raphaël Bouteille','Roméo Michel Paul Rulleau':'Roméo Rulleau','Boinet Teo':'Téo Boinet'}
+EQUIPE={'Var - Marseille':'Quentin','Bouches du Rhône - Marseille':'Jean Barbier','Vaucluse - Marseille':'Roméo','La Rochelle':'Benjamin','Bordeaux':'Milan','Auvergne - Lyon':'Alexandre','Drome - Lyon':'Idris','Nice':'Axel','Savoie - Lyon':'Arsena'}
 PALETTE=["#fb7185","#34d399","#c084fc","#fbbf24","#2dd4bf","#f472b6","#60a5fa","#a3e635","#f97316","#e879f9","#4ade80","#facc15","#ff5d73","#ffb020","#3ddc97","#38bdf8","#a78bfa","#ff7a2f","#22d3c5","#fde047","#6d8bff","#f9a8d4","#86efac","#fca5a5","#93c5fd","#d8b4fe","#fdba74","#5eead4","#bef264","#f0abfc","#67e8f9","#fcd34d"]
 def nom(s):
     s=s.strip();tm=s.startswith('(TM)')
