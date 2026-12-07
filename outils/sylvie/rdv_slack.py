@@ -41,7 +41,7 @@ def alertes(rap):
 
 def texte(al, jour):
     lignes = ['Coucou la qualité,', f"Petit point sur les rdvs de mon équipe ({libelle(jour)}) :", '']
-    lignes += [f"• {a['sales']} a {a['rdv']} rdv {libelle(a['jour'])}" for a in al]
+    lignes += [f"{'🔴' if a['rdv'] == 0 else '🟠'} {a['sales']} a {a['rdv']} rdv {libelle(a['jour'])}" for a in al]
     lignes += ['', 'Pouvez-vous svp remplir leurs agendassssss ?', '', 'Bisous ❤️']
     return '\n'.join(lignes)
 
