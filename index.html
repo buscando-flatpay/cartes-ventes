@@ -782,6 +782,18 @@ body{background:var(--ink);color:var(--text);font-family:var(--body);font-size:1
 
 .views{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:1200;display:flex;gap:3px;padding:3px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(6px)}
 .views button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:7px 16px;border-radius:7px;cursor:pointer}
+.views .expbtn{border-left:1px solid var(--line);border-radius:0 7px 7px 0;margin-left:3px;color:var(--text)}
+.views .expbtn:hover{background:var(--raise)}
+#expdlg{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:0;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#expdlg::backdrop{background:rgba(0,0,0,.55)}
+.expin{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.expin h3{margin:0;font-size:18px}.expsub{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.expin label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+#expwho{background:var(--raise);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:14px}
+.expcount{margin:0;font-size:13px;color:var(--muted)}
+.expact{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.expact button{font:inherit;font-size:13px;font-weight:600;padding:9px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--line)}
+.expno{background:none;color:var(--muted)}.expyes{background:var(--text);color:var(--panel);border-color:var(--text)}
 .views button.on{background:var(--raise);color:var(--text)}
 .views button:focus-visible{outline:2px solid var(--text)}
 .ana{position:absolute;inset:0;z-index:1100;background:var(--ink);overflow-y:auto;padding:68px max(20px,env(safe-area-inset-right,0px)) 32px 24px}
@@ -1081,7 +1093,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--body);font-size:1
   <div class="mapwrap">
     <div id="map" role="application" aria-label="Carte des ventes"></div>
     <div class="hud" id="hud"></div>
-    <div class="views" role="tablist" aria-label="Vue"><button id="v-map" class="on" role="tab" aria-selected="true">Carte</button><button id="v-ana" role="tab" aria-selected="false">Analyse</button></div>
+    <div class="views"><div role="tablist" aria-label="Vue" style="display:contents"><button id="v-map" class="on" role="tab" aria-selected="true">Carte</button><button id="v-ana" role="tab" aria-selected="false">Analyse</button></div><button class="expbtn" id="expbtn" type="button" aria-haspopup="dialog">⬇ Export</button></div>
     <section class="ana" id="ana" hidden aria-label="Analyse des ventes"><div class="ana-in" id="ana-in"></div></section>
     <div class="tip" id="tip" hidden></div>
   </div>
@@ -1099,6 +1111,16 @@ body{background:var(--ink);color:var(--text);font-family:var(--body);font-size:1
   </aside>
 </div>
 
+<dialog id="expdlg" aria-labelledby="exptitle">
+  <form method="dialog" class="expin">
+    <h3 id="exptitle">Exporter les ventes</h3>
+    <p class="expsub">Choisis ton nom : tu récupères toutes les ventes de ton équipe (ou d'un commercial), une ligne par vente, triées par SIREN.</p>
+    <label for="expwho">Qui es-tu ?</label>
+    <select id="expwho"></select>
+    <p class="expcount" id="expcount"></p>
+    <div class="expact"><button value="cancel" class="expno">Annuler</button><button type="button" id="expgo" class="expyes">Télécharger (Excel)</button></div>
+  </form>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 let DATA,TEAMS,COLORS,UPDATED,CHMAJ,RDV={},RDVMAJ;
@@ -1452,6 +1474,33 @@ function setVue(v){vue=v;const a=v==='ana';document.getElementById('ana').hidden
   if(a)renderAna();else setTimeout(()=>map.invalidateSize(),50);try{localStorage.setItem('vue',v)}catch(_){}}
 document.getElementById('v-map').addEventListener('click',()=>setVue('map'));
 document.getElementById('v-ana').addEventListener('click',()=>setVue('ana'));
+// ---- Export des ventes (CSV lisible par Excel)
+(function(){
+  const dlg=document.getElementById('expdlg'),sel=document.getElementById('expwho'),cnt=document.getElementById('expcount');
+  const teams=Object.keys(TEAMS).filter(t=>t!=='Autres');
+  const ppl=[...new Set(DATA.map(d=>d.s))].sort((a,b)=>a.localeCompare(b,'fr'));
+  sel.innerHTML='<optgroup label="Managers (toute l\'équipe)">'+teams.map(t=>`<option value="t:${esc(t)}">${esc(t)} · équipe</option>`).join('')+'</optgroup>'
+    +'<optgroup label="Commerciaux">'+ppl.map(s=>`<option value="s:${esc(s)}">${esc(s)}</option>`).join('')+'</optgroup>'
+    +'<optgroup label="Tout"><option value="all">Toutes les équipes</option></optgroup>';
+  const rowsFor=v=>v==='all'?DATA:v.startsWith('t:')?DATA.filter(d=>(TEAMS[v.slice(2)]||[]).includes(d.s)):DATA.filter(d=>d.s===v.slice(2));
+  const upd=()=>{const n=rowsFor(sel.value).length;cnt.textContent=`${n.toLocaleString('fr-FR')} vente${n>1?'s':''} à exporter`};
+  sel.addEventListener('change',upd);
+  document.getElementById('expbtn').addEventListener('click',()=>{upd();dlg.showModal()});
+  document.getElementById('expgo').addEventListener('click',()=>{
+    const v=sel.value,R=rowsFor(v).slice().sort((a,b)=>String(a.siren||'').localeCompare(String(b.siren||''))||a.s.localeCompare(b.s,'fr'));
+    const q=x=>{x=String(x==null?'':x);return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+    const fd=x=>x?x.split('-').reverse().join('/'):'';
+    const head=['Sales','SIREN','Commerce','Adresse','TPE / POS','Produit','Date de vente'];
+    const body=R.map(d=>[q(d.s),d.siren?'="'+String(d.siren).replace(/"/g,'')+'"':'',q(d.n),q(d.a||''),q(d.pr||'Non renseigné'),q(d.prd||''),fd(d.d)].join(';'));
+    const csv='﻿'+[head.join(';'),...body].join('\r\n');
+    const who=v==='all'?'toutes-equipes':v.slice(2);
+    const slug=who.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    a.download=`ventes_${slug}_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);dlg.close();
+  });
+})();
+
 try{const s=JSON.parse(localStorage.getItem('carte')||'{}');if(s.team&&(s.team==='all'||TEAMS[s.team]))team=s.team;if(s.current&&(s.current==='all'||(COLORS[s.current]&&(team==='all'||TEAM_OF[s.current]===team))))current=s.current}catch(_){}
 drawSales();fit(render());
 try{if(localStorage.getItem('vue')==='ana')setVue('ana')}catch(_){}
